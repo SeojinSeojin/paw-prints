@@ -35,3 +35,7 @@ L6 6x6 4          nodes=53 trails=8/11/5/9      L12 7x7 5  nodes=49 trails=7/10/
 - Phone GPU performance not measured (Playwright touch emulation on a desktop GPU).
 - Audio is synthesized and was not listened to in this run (only verified to raise no errors).
 - Not deployed; Pages workflow is manual-only.
+
+## Remote
+Private repo https://github.com/SeojinSeojin/paw-prints (created with `gh repo create --private`; verified with
+`git ls-remote origin main`). Not public, Pages not enabled.
