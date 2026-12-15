@@ -1,0 +1,18 @@
+# Skills used
+
+Installation method: project-local copies at batch level (`~/game-batch/.claude/skills/`), copied from shallow
+clones with pinned upstream commits; nothing installed globally. No third-party scripts or hooks were executed
+(the `web-game-playtest` bundled `scripts/playtest.mjs` was read but not run — the batch starter's
+`scripts/smoke.mjs`, which follows the same workflow, was used instead).
+
+| Skill | Source (commit) | Used for | Evidence |
+|---|---|---|---|
+| `puzzle` | gamedev-skills/awesome-gamedev-agent-skills `skills/genres/puzzle` (b673603) | Board as plain data with pure operations (`extend`, `backtrackTo`, `undoStep`, `resetPath`) returning new boards; the view only replays board diffs; undo from day one; solver written early and used to validate every level and power hints; "generate backwards from the solved state" (Hamiltonian path cut into trails); 1000× step/undo hash round-trip check; input locked while an animal walks home | `src/game/rules.ts`, `tests/rules.test.ts` (`random step/undo round trips…`, `every shipped level is solver-valid`) |
+| `procedural-gen` | gamedev-skills `skills/systems/procedural-gen` (b673603) | One seeded RNG passed through the generator; generate into plain data; validate every result (solver) and reject/regenerate with derived seeds; 200-seed sweep reporting failures and distinct maps; determinism test | `generate`, `generateCandidate`, `hamiltonian` in `src/game/rules.ts`; test `seed sweep: 200 seeds` (0 failures, 200 distinct, 27/200 raw candidates rejected by quality gates) |
+| `game-feel` | gamedev-skills `skills/disciplines/game-feel` (b673603) | Small-tier cues for routine steps (paw pop with outBack ease, tiny snow puff, rising-pitch tap), medium for blocked moves (red flash + buzz + toast), large only for arrivals/win (waddle → hop with squash, hearts + sparkles, window lights up, house squish; star burst on a perfect board). Every effect returns to rest; reduced motion shortens tweens, cuts particles and stops snowfall/bobbing | `src/game/view.ts` (`syncPaths`, `stepFx`, `blocked`, `walkHome`, `celebrate`), `docs/screenshots/*-05-walk-home.png` |
+| `web-game-playtest` | gamedev-skills `skills/web-engines/web-game-playtest` (b673603) | before → input → after checks with real mouse drags / CDP touch drags at hook-provided coordinates, a failure route (blocked crossing) plus reset and retry in the same tab, console/page/request error capture, then reading every PNG | `scripts/play.mjs`, `scripts/smoke.mjs`, `docs/screenshots/` |
+| `test-playable-web-games` | MengTo/Skills `agent-skills/game-development/test-playable-web-games` (f83641b) | Deterministic fixtures via `?test&level=3`; test matrix: launch, draw, backtrack, undo, blocked move, clear trail/all, tap-to-step, hint, perfect win, non-perfect win → keep printing → undo un-wins, next level, keyboard; desktop mouse + touch portrait | `scripts/play.mjs`, `artifacts/smoke-report.json` (local, not committed) |
+| `build-mobile-threejs-games` | MengTo/Skills `.../build-mobile-threejs-games` (f83641b) | Non-drag alternative (tap adjacent cells to step), animal picker chips and ≥ 56 px action buttons at the bottom, HUD wraps on phones, board fitted between HUD and the bottom stack via stage insets, toasts under the HUD so they never cover the board, `touch-action: none` canvas with pointer capture for drags | `src/game/game.css`, `src/main.ts` (insets, pointer handlers), `docs/screenshots/mobile-*.png` |
+
+Not used tonight: `threejs-gltf-loading`/`threejs-lighting-wolffe` were not opened (the starter's loader and
+lighting were enough; tone mapping was switched to Neutral to keep snow white after looking at screenshots).

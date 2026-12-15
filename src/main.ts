@@ -2,6 +2,7 @@ import '@fontsource/fredoka/400.css';
 import '@fontsource/fredoka/600.css';
 import './engine/styles.css';
 import './game/game.css';
+import * as THREE from 'three';
 import { Stage } from './engine/stage';
 import { Shell } from './engine/ui';
 import { Tweens } from './engine/tween';
@@ -11,16 +12,19 @@ import { audio } from './engine/audio';
 import {
   type Puzzle, type Board, type Hint, ANIMAL_NAMES, LEVELS,
   newBoard, extend, backtrackTo, undoStep, resetPath, canStep, head, isComplete, isWon, ownerAt, reservedBy,
-  coverage, stars, hint as computeHint, levelPuzzle, generate, authored, adjacent, xy,
+  coverage, stars, solve, hint as computeHint, levelPuzzle, generate, authored, adjacent, xy,
 } from './game/rules';
 import { SnowView, ANIMAL_COLORS } from './game/view';
 
 // Shell before Stage (Stage reads the HUD bar height).
 const shell = new Shell({ title: 'Paw Prints', ns: 'paw-prints' });
 const stage = new Stage(document.getElementById('app')!, {
-  background: '#dcdcf0', pitch: 54, skyColor: '#f6f4ff', groundColor: '#9d8fcf', sunColor: '#fff1dc', sunIntensity: 2.2, hemiIntensity: 1.7, shadowSize: 6,
+  background: '#d9dcf2', pitch: 54, skyColor: '#f4f5ff', groundColor: '#a39bd6', sunColor: '#fff9f0', sunIntensity: 2.2, hemiIntensity: 1.7, shadowSize: 6,
 });
-stage.renderer.toneMappingExposure = 1.22;
+stage.renderer.toneMapping = THREE.NeutralToneMapping;
+stage.renderer.toneMappingExposure = 1.08;
+stage.sun.shadow.bias = -0.0015;
+stage.sun.shadow.normalBias = 0.05;
 const tweens = new Tweens();
 const fx = new Particles(stage.scene);
 const view = new SnowView(stage.scene, tweens, fx);
@@ -423,6 +427,8 @@ exposeTestHook({
   cellToScreen: (c: number) => stage.toScreen(view.pos(c, 0)),
   witness: () => puzzle.witness.map((q) => q.slice()),
   tiles: () => puzzle.tiles.slice(),
+  /** Any (not necessarily perfect) solution from an empty board, for testing the non-perfect path. */
+  quickSolution: () => solve(puzzle, newBoard(puzzle), { full: false }).paths,
 });
 
 // ---- boot ---------------------------------------------------------------------------------

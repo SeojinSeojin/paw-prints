@@ -137,6 +137,49 @@ export async function play({ page, base, shot, check, state, mobile }) {
   s = await state();
   check('Next trail loads the next level fresh', s.phase === 'play' && s.level === LEVEL + 1 && s.animals.every((a) => a.path.length === 1) && !s.modal, `id=${s.puzzleId}`);
   await shot('07-next');
+
+  // 9) non-perfect win on the next level: shortest-first solution → 'Keep printing' keeps trails, undo un-wins
+  const quick = await hook('quickSolution');
+  const pts2 = [];
+  for (let c = 0; c < s.w * s.h; c++) pts2.push(await hook('cellToScreen', c));
+  pts.length = 0; pts.push(...pts2);
+  for (let i = 0; i < quick.length; i++) { await drag(quick[i]); await settle(); }
+  await page.waitForFunction(() => window.__game.state().phase === 'result', null, { timeout: 20000 });
+  await page.waitForTimeout(900);
+  s = await state();
+  if (s.stars < 3) {
+    check('non-perfect win scores < 3 stars', s.won && s.result.stars < 3 && s.coverage.pct < 100, `cov=${s.coverage.pct}% stars=${s.stars}`);
+    await shot('08-partial-result');
+    await tapEl(page, '#btn-improve', mobile);
+    await page.waitForTimeout(200);
+    s = await state();
+    check('Keep printing returns to the board with trails intact', s.phase === 'play' && !s.modal && s.won && s.animals.every((a) => a.complete));
+    const last = s.active;
+    await tapEl(page, '#btn-undo', mobile);
+    s = await state();
+    check('Undo after a win sends the animal back out', !s.won && !s.animals[last].complete, `animal ${last}`);
+    await tapEl(page, '#btn-reset-all', mobile);
+    s = await state();
+    check('Clear all after a win restarts the level', s.animals.every((a) => a.path.length === 1) && s.phase === 'play');
+  } else {
+    check('quick solution happened to be perfect (non-perfect path not exercised)', true);
+    await tapEl(page, '#btn-retry', mobile);
+  }
+
+  if (!mobile) {
+    // keyboard: arrow toward the first witness cell, then Z to undo
+    const w = await hook('witness');
+    const a = w[0][0], b = w[0][1];
+    const key = b === a + 1 ? 'ArrowRight' : b === a - 1 ? 'ArrowLeft' : b > a ? 'ArrowDown' : 'ArrowUp';
+    await page.keyboard.press('1');
+    check('number key selects an animal', (await state()).active === 0);
+    await page.keyboard.press(key);
+    s = await state();
+    check('arrow key steps the active animal', s.animals[0].path.length === 2 && s.animals[0].path[1] === b, key);
+    await page.keyboard.press('z');
+    s = await state();
+    check('Z undoes the step', s.animals[0].path.length === 1);
+  }
 }
 
 async function tapEl(page, sel, mobile) {

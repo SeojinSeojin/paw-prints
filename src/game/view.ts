@@ -12,7 +12,7 @@ export const ANIMAL_COLORS: Record<AnimalKind, string> = {
   fox: '#ef8640', rabbit: '#e8709d', raccoon: '#4f86d6', bear: '#3fae84', mouse: '#9a6fdc',
 };
 const C = {
-  snowTop: '#fbfaff', snowAlt: '#f1eff9', snowSide: '#c9c1e6', snowSideDark: '#b0a5d6', wall: '#f7ead7', door: '#6e4b3a',
+  snowTop: '#fbfaff', snowAlt: '#efecf8', snowSide: '#c9c1e6', snowSideDark: '#b0a5d6', wall: '#f7ead7', door: '#6e4b3a',
   window: '#ffe29a', capSnow: '#ffffff', blocked: '#ff6f6f', hint: '#fff3a6',
 };
 const mat = (color: string, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...o });
@@ -39,6 +39,7 @@ export class SnowView {
   readonly root = new THREE.Group();
   private board = new THREE.Group();
   private printsRoot = new THREE.Group();
+  private pieces = new THREE.Group();
   private p!: Puzzle;
   private templates = new Map<string, THREE.Group>();
   animals: AnimalView[] = [];
@@ -56,15 +57,18 @@ export class SnowView {
 
   constructor(scene: THREE.Scene, private tweens: Tweens, private fx: Particles) {
     scene.add(this.root);
-    this.root.add(this.board, this.printsRoot);
+    this.root.add(this.board, this.printsRoot, this.pieces);
     this.headMarker = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }));
     this.headMarker.rotation.x = -Math.PI / 2;
     this.headMarker.visible = false;
     this.root.add(this.headMarker);
     this.hintMarker = new THREE.Group();
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), new THREE.MeshBasicMaterial({ color: C.hint, transparent: true, opacity: 0.65, depthWrite: false }));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), new THREE.MeshBasicMaterial({ color: C.hint, transparent: true, opacity: 0.8, depthWrite: false }));
     glow.rotation.x = -Math.PI / 2;
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
+    const hring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.45, 32), new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: 0.95, depthWrite: false }));
+    hring.rotation.x = -Math.PI / 2; hring.position.y = 0.004;
+    this.hintMarker.add(hring);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: '#ffc21f' }));
     star.position.y = 0.32; star.name = 'star';
     this.hintMarker.add(glow, star);
     this.hintMarker.visible = false;
@@ -81,7 +85,6 @@ export class SnowView {
     const kinds: AnimalKind[] = ['fox', 'rabbit', 'raccoon', 'bear', 'mouse'];
     const jobs: Promise<void>[] = kinds.map(async (k) => { this.templates.set(k, await modelInstance(assetUrl(`cute-${k}.glb`), 0.66)); });
     jobs.push((async () => { this.templates.set('tree', await modelInstance(assetUrl('tree_pineRoundA.glb'), 0.95, 'y')); })());
-    jobs.push((async () => { this.templates.set('rock', await modelInstance(assetUrl('rock_largeA.glb'), 0.62, 'x')); })());
     jobs.push((async () => { this.templates.set('stone', await modelInstance(assetUrl('stone_smallA.glb'), 0.22)); })());
     await Promise.allSettled(jobs);
   }
@@ -117,7 +120,7 @@ export class SnowView {
 
   build(p: Puzzle): void {
     this.p = p;
-    this.board.clear(); this.printsRoot.clear();
+    this.board.clear(); this.printsRoot.clear(); this.pieces.clear();
     this.animals = []; this.homes = []; this.prints = p.animals.map(() => []); this.trails = p.animals.map(() => []);
     this.hintMarker.visible = false; this.headMarker.visible = false;
     const W = p.w, H = p.h;
@@ -131,15 +134,15 @@ export class SnowView {
     };
     const slabGeo = new THREE.ExtrudeGeometry(rr(W + 0.5, H + 0.5, 0.45), { depth: 0.5, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.12, bevelSegments: 4, curveSegments: 10 });
     slabGeo.rotateX(-Math.PI / 2);
-    const slab = new THREE.Mesh(slabGeo, [mat(C.snowTop), mat(C.snowSide)]);
-    slab.position.y = -0.62; slab.receiveShadow = true; slab.castShadow = true;
+    const slab = new THREE.Mesh(slabGeo, [mat('#e2def0'), mat(C.snowSide)]);
+    slab.position.y = -0.67; slab.receiveShadow = true; slab.castShadow = true;
     this.board.add(slab);
     // ground plane far below for a soft lavender backdrop shadow
     const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 48), mat('#e4e1f3'));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.75; ground.receiveShadow = true;
     this.board.add(ground);
     // snow tiles (checker of two whites, slightly domed)
-    const tileGeo = new THREE.BoxGeometry(0.94, 0.06, 0.94);
+    const tileGeo = new THREE.BoxGeometry(0.95, 0.06, 0.95);
     const tA = mat(C.snowTop), tB = mat(C.snowAlt);
     for (let c = 0; c < W * H; c++) {
       const { x, y } = xy(p, c);
@@ -174,7 +177,7 @@ export class SnowView {
       g.add(ring);
       g.position.copy(this.pos(a.start, 0));
       body.rotation.y = 0;
-      this.root.add(g);
+      this.pieces.add(g);
       this.animals.push({ g, body, ring, color, kind: a.kind, atHome: false, busy: false });
     });
   }
@@ -186,6 +189,13 @@ export class SnowView {
     if (tree) {
       const t = this.modelOr('tree', () => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 7), mat('#4f8a6a')); m.position.y = 0.45; return m; });
       t.rotation.y = r;
+      t.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const src = m.material as THREE.MeshStandardMaterial;
+        const green = src.color && src.color.g > src.color.r;
+        m.material = mat(green ? '#4c8f6e' : '#8a6048', { flatShading: true });
+      });
       g.add(t);
       // snow caps on the boughs
       for (const [y, rad] of [[0.86, 0.11], [0.6, 0.18]] as [number, number][]) {
@@ -194,13 +204,17 @@ export class SnowView {
         g.add(cap);
       }
     } else {
-      const k = this.modelOr('rock', () => new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 0), mat('#a9a3b8')));
-      k.rotation.y = r;
-      k.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = mat('#a8a2bd', { flatShading: true }); });
-      g.add(k);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(C.capSnow));
-      cap.scale.set(1.15, 0.45, 1); cap.position.y = 0.3; cap.castShadow = true;
-      g.add(cap);
+      const rockMat = mat('#aaa4c0', { flatShading: true });
+      const capMat = mat(C.capSnow, { flatShading: true });
+      for (const [x, z, rad, sy] of [[-0.06, -0.02, 0.27, 0.75], [0.2, 0.14, 0.15, 0.8]] as [number, number, number, number][]) {
+        const geo = new THREE.DodecahedronGeometry(rad, 0);
+        const rock = new THREE.Mesh(geo, rockMat);
+        rock.scale.set(1.1, sy, 1); rock.position.set(x, rad * sy * 0.7, z); rock.rotation.y = r + x * 5;
+        g.add(rock);
+        const cap = new THREE.Mesh(new THREE.DodecahedronGeometry(rad * 0.78, 0), capMat);
+        cap.scale.set(1.15, 0.32, 1.05); cap.position.set(x, rad * sy * 1.32, z); cap.rotation.y = rock.rotation.y;
+        g.add(cap);
+      }
       const st = this.templates.get('stone');
       if (st) { const s2 = st.clone(true); s2.position.set(0.3, 0, 0.28); g.add(s2); }
     }
@@ -248,7 +262,7 @@ export class SnowView {
       flag.position.set(-0.3, 0.1, 0.26); g.add(flag);
     }
     g.traverse((o) => { if ((o as THREE.Mesh).isMesh && o !== ring) { o.castShadow = true; o.receiveShadow = true; } });
-    this.root.add(g);
+    this.pieces.add(g);
     return { g, windowMat };
   }
 
@@ -319,7 +333,7 @@ export class SnowView {
   setActive(i: number, head: number, complete: boolean): void {
     this.active = i;
     this.animals.forEach((a, k) => { (a.ring.material as THREE.MeshBasicMaterial).opacity = k === i ? 1 : 0.55; a.ring.scale.setScalar(k === i ? 1.08 : 1); });
-    if (i < 0 || complete) { this.headMarker.visible = false; return; }
+    if (i < 0 || complete || head === this.p.animals[i].start) { this.headMarker.visible = false; return; }
     this.headMarker.visible = true;
     (this.headMarker.material as THREE.MeshBasicMaterial).color.set(this.animals[i].color);
     this.headMarker.position.copy(this.pos(head, 0.03));
@@ -329,7 +343,7 @@ export class SnowView {
     this.hintMarker.visible = c >= 0;
     if (c >= 0) {
       this.hintMarker.position.copy(this.pos(c, 0.02));
-      ((this.hintMarker.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(color ?? C.hint).lerp(new THREE.Color('#ffffff'), 0.45);
+      ((this.hintMarker.children[1] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(color ?? C.hint).lerp(new THREE.Color('#ffffff'), 0.25);
     }
   }
 
@@ -440,7 +454,7 @@ export class SnowView {
       const star = this.hintMarker.getObjectByName('star')!;
       star.rotation.y = t * 2;
       star.position.y = 0.32 + (reduced ? 0 : Math.sin(t * 4) * 0.05);
-      (this.hintMarker.children[0] as THREE.Mesh).scale.setScalar(1 + (reduced ? 0 : Math.sin(t * 4) * 0.08));
+      (this.hintMarker.children[1] as THREE.Mesh).scale.setScalar(1 + (reduced ? 0 : Math.sin(t * 4) * 0.08));
     }
     // idle breathing / active bounce
     this.animals.forEach((a, i) => {
