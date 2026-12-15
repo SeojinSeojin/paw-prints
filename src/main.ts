@@ -25,6 +25,11 @@ stage.renderer.toneMapping = THREE.NeutralToneMapping;
 stage.renderer.toneMappingExposure = 1.08;
 stage.sun.shadow.bias = -0.0015;
 stage.sun.shadow.normalBias = 0.05;
+// soft, smooth shadow edges: PCF honours radius (PCFSoft ignores it); a 4k map keeps it clean
+stage.renderer.shadowMap.type = THREE.PCFShadowMap;
+stage.sun.shadow.mapSize.set(4096, 4096);
+stage.sun.shadow.radius = 7;
+stage.sun.shadow.blurSamples = 16;
 const tweens = new Tweens();
 const fx = new Particles(stage.scene);
 const view = new SnowView(stage.scene, tweens, fx);
