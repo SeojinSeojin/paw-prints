@@ -1,5 +1,14 @@
 # Paw Prints
 
+<!-- play -->
+**▶ Play in your browser: [https://seojinseojin.github.io/paw-prints/](https://seojinseojin.github.io/paw-prints/)** (desktop or phone)
+
+<p>
+  <img src="docs/screenshots/desktop-02-drawing.png" alt="Desktop gameplay" width="620">
+  <img src="docs/screenshots/mobile-05-walk-home.png" alt="Phone gameplay" width="200">
+</p>
+
+
 Guide woodland animals home, leaving non-crossing footprints in the snow.
 
 A cozy path-drawing puzzle on a little snowy diorama. Each level has 3–5 animals (fox, bunny, raccoon, bear,
@@ -53,7 +62,7 @@ Node 22 is used for development (`engines` ≥ 20.19).
 
 ## Deploy
 `dist/` is a static site with a relative base. A manual GitHub Pages workflow is in
-`.github/workflows/deploy.yml` (enable Pages → Source: GitHub Actions, then run it). Not deployed.
+`.github/workflows/deploy.yml` (enable Pages → Source: GitHub Actions, then run it). Live at https://seojinseojin.github.io/paw-prints/.
 
 ## Credits
 - Animals: Grab3D "Cute" fox / rabbit / raccoon / bear / mouse, CC0. Pine tree + pebble: Kenney Nature Kit, CC0.
